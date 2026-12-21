@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest
 class TodoApiTests {
@@ -25,6 +27,9 @@ class TodoApiTests {
 
     @Autowired
     private TodoRepository repository;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     private MockMvc mvc;
 
@@ -90,6 +95,57 @@ class TodoApiTests {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void accepts200CharacterTitle() throws Exception {
+        String title = "a".repeat(200);
+        mvc.perform(post("/todos").contentType(MediaType.APPLICATION_JSON).content(json(title, false)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.title").value(title));
+    }
+
+    @Test
+    void rejects201CharacterTitle() throws Exception {
+        String title = "a".repeat(201);
+        mvc.perform(post("/todos").contentType(MediaType.APPLICATION_JSON).content(json(title, false)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsBodyWithoutTitleField() throws Exception {
+        String content = objectMapper.writeValueAsString(Map.of("done", false));
+        mvc.perform(post("/todos").contentType(MediaType.APPLICATION_JSON).content(content))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void bodyWithoutDoneFieldDefaultsToFalse() throws Exception {
+        String content = objectMapper.writeValueAsString(Map.of("title", "Task without done"));
+        mvc.perform(post("/todos").contentType(MediaType.APPLICATION_JSON).content(content))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.title").value("Task without done"))
+                .andExpect(jsonPath("$.done").value(false));
+    }
+
+    @Test
+    void malformedJsonReturns400() throws Exception {
+        mvc.perform(post("/todos").contentType(MediaType.APPLICATION_JSON).content("{invalid-json"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getWithNonNumericIdReturns400() throws Exception {
+        mvc.perform(get("/todos/abc"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void listOnEmptyDatabaseReturns200AndEmptyArray() throws Exception {
+        mvc.perform(get("/todos"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
     private long create(String title) throws Exception {
         String body = mvc.perform(post("/todos").contentType(MediaType.APPLICATION_JSON).content(json(title, false)))
                 .andExpect(status().isCreated())
@@ -97,7 +153,7 @@ class TodoApiTests {
         return ((Number) JsonPath.read(body, "$.id")).longValue();
     }
 
-    private static String json(String title, boolean done) {
-        return "{\"title\":\"" + title + "\",\"done\":" + done + "}";
+    private String json(String title, boolean done) throws Exception {
+        return objectMapper.writeValueAsString(Map.of("title", title, "done", done));
     }
 }
