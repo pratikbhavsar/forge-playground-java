@@ -9,6 +9,12 @@ easy to read.
     ./mvnw test
     ./mvnw spring-boot:run          # http://localhost:8080/todos
 
+To enable the H2 web console (disabled by default), activate the `dev` profile:
+
+    ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+
+or set `--spring.profiles.active=dev` or environment variable `SPRING_PROFILES_ACTIVE=dev`. The console will be accessible at `http://localhost:8080/h2-console/`.
+
 ## Run in Docker
 
     docker build -t forge-playground-java .
