@@ -42,19 +42,9 @@ public class TodoService {
         return repository.save(new Todo(request.title(), request.done()));
     }
 
-    public Todo update(Long id, TodoRequest request) {
-        return update(id, null, request);
-    }
-
     public Todo update(Long id, String ifMatch, TodoRequest request) {
         Todo todo = findById(id);
-
-        if (ifMatch != null && !ifMatch.isBlank()) {
-            String cleanIfMatch = ifMatch.replace("\"", "").trim();
-            if (!cleanIfMatch.equals(String.valueOf(todo.getVersion()))) {
-                throw new ResponseStatusException(HttpStatus.PRECONDITION_FAILED, "Precondition failed");
-            }
-        }
+        validateIfMatch(ifMatch, todo);
 
         todo.setTitle(request.title());
         todo.setDone(request.done());
@@ -63,13 +53,7 @@ public class TodoService {
 
     public Todo patch(Long id, String ifMatch, TodoPatchRequest request) {
         Todo todo = findById(id);
-
-        if (ifMatch != null && !ifMatch.isBlank()) {
-            String cleanIfMatch = ifMatch.replace("\"", "").trim();
-            if (!cleanIfMatch.equals(String.valueOf(todo.getVersion()))) {
-                throw new ResponseStatusException(HttpStatus.PRECONDITION_FAILED, "Precondition failed");
-            }
-        }
+        validateIfMatch(ifMatch, todo);
 
         if (request.title() != null) {
             todo.setTitle(request.title());
@@ -79,6 +63,15 @@ public class TodoService {
         }
 
         return repository.saveAndFlush(todo);
+    }
+
+    private void validateIfMatch(String ifMatch, Todo todo) {
+        if (ifMatch != null && !ifMatch.isBlank()) {
+            String cleanIfMatch = ifMatch.replace("\"", "").trim();
+            if (!cleanIfMatch.equals(String.valueOf(todo.getVersion()))) {
+                throw new ResponseStatusException(HttpStatus.PRECONDITION_FAILED, "Precondition failed");
+            }
+        }
     }
 
     public void delete(Long id) {
