@@ -43,10 +43,22 @@ public class TodoService {
     }
 
     public Todo update(Long id, TodoRequest request) {
+        return update(id, null, request);
+    }
+
+    public Todo update(Long id, String ifMatch, TodoRequest request) {
         Todo todo = findById(id);
+
+        if (ifMatch != null && !ifMatch.isBlank()) {
+            String cleanIfMatch = ifMatch.replace("\"", "").trim();
+            if (!cleanIfMatch.equals(String.valueOf(todo.getVersion()))) {
+                throw new ResponseStatusException(HttpStatus.PRECONDITION_FAILED, "Precondition failed");
+            }
+        }
+
         todo.setTitle(request.title());
         todo.setDone(request.done());
-        return repository.save(todo);
+        return repository.saveAndFlush(todo);
     }
 
     public Todo patch(Long id, String ifMatch, TodoPatchRequest request) {

@@ -41,14 +41,22 @@ public class TodoController {
     }
 
     @GetMapping("/{id}")
-    public TodoResponse get(@PathVariable("id") Long id) {
-        return TodoResponse.from(service.findById(id));
+    public ResponseEntity<TodoResponse> get(@PathVariable("id") Long id) {
+        Todo todo = service.findById(id);
+        return ResponseEntity.ok()
+                .eTag(String.valueOf(todo.getVersion()))
+                .body(TodoResponse.from(todo));
     }
 
     @PutMapping("/{id}")
-    public TodoResponse update(@PathVariable("id") Long id, @Valid @RequestBody TodoRequest request) {
-        Todo updated = service.update(id, request);
-        return TodoResponse.from(updated);
+    public ResponseEntity<TodoResponse> update(
+            @PathVariable("id") Long id,
+            @RequestHeader(name = "If-Match", required = false) String ifMatch,
+            @Valid @RequestBody TodoRequest request) {
+        Todo updated = service.update(id, ifMatch, request);
+        return ResponseEntity.ok()
+                .eTag(String.valueOf(updated.getVersion()))
+                .body(TodoResponse.from(updated));
     }
 
     @PatchMapping("/{id}")
