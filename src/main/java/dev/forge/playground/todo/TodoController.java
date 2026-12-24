@@ -2,10 +2,8 @@ package dev.forge.playground.todo;
 
 import jakarta.validation.Valid;
 import java.util.List;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -17,21 +15,20 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/todos")
 public class TodoController {
 
-    private final TodoRepository repository;
+    private final TodoService service;
 
-    public TodoController(TodoRepository repository) {
-        this.repository = repository;
+    public TodoController(TodoService service) {
+        this.service = service;
     }
 
     @GetMapping
     public List<TodoResponse> list() {
-        return repository.findAll(Sort.by("id")).stream()
+        return service.findAll().stream()
                 .map(TodoResponse::from)
                 .toList();
     }
@@ -39,47 +36,27 @@ public class TodoController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public TodoResponse create(@Valid @RequestBody TodoRequest request) {
-        Todo saved = repository.save(new Todo(request.title(), request.done()));
+        Todo saved = service.create(request);
         return TodoResponse.from(saved);
     }
 
     @GetMapping("/{id}")
     public TodoResponse get(@PathVariable("id") Long id) {
-        return TodoResponse.from(findOrThrow(id));
+        return TodoResponse.from(service.findById(id));
     }
 
     @PutMapping("/{id}")
-    @Transactional
     public TodoResponse update(@PathVariable("id") Long id, @Valid @RequestBody TodoRequest request) {
-        Todo todo = findOrThrow(id);
-        todo.setTitle(request.title());
-        todo.setDone(request.done());
-        return TodoResponse.from(repository.save(todo));
+        Todo updated = service.update(id, request);
+        return TodoResponse.from(updated);
     }
 
     @PatchMapping("/{id}")
-    @Transactional
     public ResponseEntity<TodoResponse> patch(
             @PathVariable("id") Long id,
             @RequestHeader(name = "If-Match", required = false) String ifMatch,
             @Valid @RequestBody TodoPatchRequest request) {
-        Todo todo = findOrThrow(id);
-
-        if (ifMatch != null && !ifMatch.isBlank()) {
-            String cleanIfMatch = ifMatch.replace("\"", "").trim();
-            if (!cleanIfMatch.equals(String.valueOf(todo.getVersion()))) {
-                throw new ResponseStatusException(HttpStatus.PRECONDITION_FAILED, "Precondition failed");
-            }
-        }
-
-        if (request.title() != null) {
-            todo.setTitle(request.title());
-        }
-        if (request.done() != null) {
-            todo.setDone(request.done());
-        }
-
-        Todo updated = repository.saveAndFlush(todo);
+        Todo updated = service.patch(id, ifMatch, request);
         return ResponseEntity.ok()
                 .eTag(String.valueOf(updated.getVersion()))
                 .body(TodoResponse.from(updated));
@@ -88,11 +65,6 @@ public class TodoController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable("id") Long id) {
-        repository.delete(findOrThrow(id));
-    }
-
-    private Todo findOrThrow(Long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Todo not found"));
+        service.delete(id);
     }
 }
