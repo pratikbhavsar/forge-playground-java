@@ -1,0 +1,2 @@
+Constructor <dev.forge.playground.todo.Todo.<init>()> sets field <dev.forge.playground.todo.Todo.version> in (Todo.java:27)
+Constructor <dev.forge.playground.todo.Todo.<init>(java.lang.String, boolean)> sets field <dev.forge.playground.todo.Todo.version> in (Todo.java:27)
