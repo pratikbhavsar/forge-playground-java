@@ -3,6 +3,7 @@ package dev.forge.playground.todo;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -42,6 +43,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail body = ex.getBody();
         enrichProblemDetail(body, request);
         return handleExceptionInternal(ex, body, ex.getHeaders(), ex.getStatusCode(), request);
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<Object> handleOptimisticLockingFailure(
+            OptimisticLockingFailureException ex, ServletWebRequest request) {
+        String ifMatch = request.getHeader(HttpHeaders.IF_MATCH);
+        HttpStatus status = (ifMatch != null && !ifMatch.isBlank())
+                ? HttpStatus.PRECONDITION_FAILED
+                : HttpStatus.CONFLICT;
+        ProblemDetail body = ProblemDetail.forStatus(status);
+        enrichProblemDetail(body, request);
+        return handleExceptionInternal(ex, body, new HttpHeaders(), status, request);
     }
 
     @ExceptionHandler(Exception.class)
