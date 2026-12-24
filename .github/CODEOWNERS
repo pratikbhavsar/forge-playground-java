@@ -1,0 +1,5 @@
+# Changes to these paths need a review from their owner (once branch protection requires code-owner reviews).
+/pom.xml                                                     @pratikbhavsar
+/src/test/java/dev/forge/playground/ArchitectureTests.java   @pratikbhavsar
+/src/test/resources/archunit.properties                      @pratikbhavsar
+/src/test/resources/archunit_store/                          @pratikbhavsar

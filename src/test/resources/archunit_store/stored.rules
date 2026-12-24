@@ -1,0 +1,4 @@
+#
+#Wed Dec 23 21:44:19 EST 2026
+no\ classes\ should\ set\ field\ where\ a\ @Version\ field,\ because\ JPA\ increments\ @Version\ itself=216e4627-165f-4066-abc1-2d91dd124bb1
+no\ classes\ that\ are\ annotated\ with\ @RestController\ should\ depend\ on\ classes\ that\ are\ assignable\ to\ org.springframework.data.repository.Repository,\ because\ controllers\ go\ through\ a\ service\ (issue\ \#5)=6718c8b8-ad65-43f1-86af-fa3fc8077b7b
