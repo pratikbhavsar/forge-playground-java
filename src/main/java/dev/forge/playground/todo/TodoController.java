@@ -4,13 +4,16 @@ import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -52,6 +55,34 @@ public class TodoController {
         todo.setTitle(request.title());
         todo.setDone(request.done());
         return TodoResponse.from(repository.save(todo));
+    }
+
+    @PatchMapping("/{id}")
+    @Transactional
+    public ResponseEntity<TodoResponse> patch(
+            @PathVariable("id") Long id,
+            @RequestHeader(name = "If-Match", required = false) String ifMatch,
+            @Valid @RequestBody TodoPatchRequest request) {
+        Todo todo = findOrThrow(id);
+
+        if (ifMatch != null && !ifMatch.isBlank()) {
+            String cleanIfMatch = ifMatch.replace("\"", "").trim();
+            if (!cleanIfMatch.equals(String.valueOf(todo.getVersion()))) {
+                throw new ResponseStatusException(HttpStatus.PRECONDITION_FAILED, "Precondition failed");
+            }
+        }
+
+        if (request.title() != null) {
+            todo.setTitle(request.title());
+        }
+        if (request.done() != null) {
+            todo.setDone(request.done());
+        }
+
+        Todo updated = repository.saveAndFlush(todo);
+        return ResponseEntity.ok()
+                .eTag(String.valueOf(updated.getVersion()))
+                .body(TodoResponse.from(updated));
     }
 
     @DeleteMapping("/{id}")

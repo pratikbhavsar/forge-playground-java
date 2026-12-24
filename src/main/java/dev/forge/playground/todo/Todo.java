@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 @Entity
 @Table(name = "todos")
@@ -20,6 +21,10 @@ public class Todo {
 
     @Column(nullable = false)
     private boolean done;
+
+    @Version
+    @Column(nullable = false, columnDefinition = "bigint default 1")
+    private Long version = 1L;
 
     protected Todo() {
         // required by JPA
@@ -48,5 +53,9 @@ public class Todo {
 
     public void setDone(boolean done) {
         this.done = done;
+    }
+
+    public Long getVersion() {
+        return version;
     }
 }
