@@ -1,0 +1,19 @@
+# Runs the full test suite (including ArchitectureTests) on every push and on every pull request.
+# For a pull request, GitHub tests the MERGE RESULT with the target branch, which is what catches two PRs
+# that are green on their own but red together.
+name: CI
+on:
+  push:
+    branches: [master]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: ./mvnw -B test
