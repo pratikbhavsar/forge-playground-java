@@ -153,4 +153,14 @@ class TodoV2SearchApiTests {
                 .andExpect(jsonPath("$.items[0].title").value("Alpha"))
                 .andExpect(jsonPath("$.items[1].title").value("Beta"));
     }
+    @Test
+    void searchByTitleLiteralBackslash() throws Exception {
+        repository.save(new Todo("path a\\b", false));
+        repository.save(new Todo("path ab", false));
+
+        mvc.perform(get("/v2/todos").param("q", "a\\b"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].title").value("path a\\b"));
+    }
 }

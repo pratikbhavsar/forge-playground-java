@@ -1,19 +1,17 @@
 package dev.forge.playground.todo;
 
-import jakarta.servlet.http.HttpServletRequest;
+
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
-import java.net.URI;
+
 import java.util.List;
 import org.springframework.data.domain.Page;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ProblemDetail;
-import org.springframework.web.bind.annotation.ExceptionHandler;
+
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
 @RestController
 @RequestMapping("/v2/todos")
@@ -44,11 +42,4 @@ public class TodoV2Controller {
         );
     }
 
-    @ExceptionHandler(HandlerMethodValidationException.class)
-    public ProblemDetail handleValidation(HandlerMethodValidationException ex, HttpServletRequest request) {
-        ProblemDetail body = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
-        body.setType(URI.create("about:blank"));
-        body.setInstance(URI.create(request.getRequestURI()));
-        return body;
-    }
 }

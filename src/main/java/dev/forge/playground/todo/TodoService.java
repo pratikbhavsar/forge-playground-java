@@ -26,11 +26,7 @@ public class TodoService {
         return repository.findAll(Sort.by("id"));
     }
 
-    @Transactional(readOnly = true)
-    public Page<Todo> findPaged(int page, int size) {
-        return findPaged(page, size, null);
-    }
-
+    
     @Transactional(readOnly = true)
     public Page<Todo> findPaged(int page, int size, String q) {
         int effectiveSize = Math.min(size, MAX_PAGE_SIZE);
