@@ -1,8 +1,13 @@
 package dev.forge.playground.todo;
 
+
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
+
 import java.util.List;
 import org.springframework.data.domain.Page;
+
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -20,10 +25,11 @@ public class TodoV2Controller {
 
     @GetMapping
     public PagedTodoResponse list(
+            @RequestParam(name = "q", required = false) @Size(max = 200) String q,
             @RequestParam(name = "page", defaultValue = "0") @Min(0) int page,
             @RequestParam(name = "size", defaultValue = "20") @Min(1) int size) {
 
-        Page<Todo> todoPage = service.findPaged(page, size);
+        Page<Todo> todoPage = service.findPaged(page, size, q);
         List<TodoResponse> items = todoPage.getContent().stream()
                 .map(TodoResponse::from)
                 .toList();
@@ -35,4 +41,5 @@ public class TodoV2Controller {
                 items
         );
     }
+
 }

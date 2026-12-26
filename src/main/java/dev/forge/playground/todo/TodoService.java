@@ -26,10 +26,19 @@ public class TodoService {
         return repository.findAll(Sort.by("id"));
     }
 
+    
     @Transactional(readOnly = true)
-    public Page<Todo> findPaged(int page, int size) {
+    public Page<Todo> findPaged(int page, int size, String q) {
         int effectiveSize = Math.min(size, MAX_PAGE_SIZE);
-        return repository.findAll(PageRequest.of(page, effectiveSize, Sort.by("id")));
+        PageRequest pageRequest = PageRequest.of(page, effectiveSize, Sort.by("id"));
+        if (q == null || q.isBlank()) {
+            return repository.findAll(pageRequest);
+        }
+        String escaped = q.replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        String pattern = "%" + escaped + "%";
+        return repository.findByTitleContainingIgnoreCase(pattern, pageRequest);
     }
 
     @Transactional(readOnly = true)
