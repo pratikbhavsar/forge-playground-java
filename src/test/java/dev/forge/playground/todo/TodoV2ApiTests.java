@@ -130,9 +130,9 @@ class TodoV2ApiTests {
 
     @Test
     void ac9_returnsItemsSortedByIdAscending() throws Exception {
-        jdbcTemplate.execute("INSERT INTO todos (id, title, done) VALUES (10, 'Todo 10', false)");
-        jdbcTemplate.execute("INSERT INTO todos (id, title, done) VALUES (5, 'Todo 5', false)");
-        jdbcTemplate.execute("INSERT INTO todos (id, title, done) VALUES (20, 'Todo 20', false)");
+        jdbcTemplate.execute("INSERT INTO todos (id, title, done, version) VALUES (10, 'Todo 10', false, 0)");
+        jdbcTemplate.execute("INSERT INTO todos (id, title, done, version) VALUES (5, 'Todo 5', false, 0)");
+        jdbcTemplate.execute("INSERT INTO todos (id, title, done, version) VALUES (20, 'Todo 20', false, 0)");
 
         mvc.perform(get("/v2/todos").param("page", "0").param("size", "20"))
                 .andExpect(status().isOk())

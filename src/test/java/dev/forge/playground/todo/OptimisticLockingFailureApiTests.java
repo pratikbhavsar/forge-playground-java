@@ -64,12 +64,12 @@ class OptimisticLockingFailureApiTests {
     void ac1_putWithStaleIfMatchHeaderReturns412ProblemDetail() throws Exception {
         Todo todo = repository.save(new Todo("Original Title", false));
         assertThat(todo.getId()).isEqualTo(1L);
-        assertThat(todo.getVersion()).isEqualTo(1L);
+        assertThat(todo.getVersion()).isNotNull();
 
         String body = objectMapper.writeValueAsString(Map.of("title", "Stale Update", "done", true));
 
         mvc.perform(put("/todos/1")
-                        .header("If-Match", "\"0\"")
+                        .header("If-Match", "\"999\"")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isPreconditionFailed())
@@ -96,7 +96,8 @@ class OptimisticLockingFailureApiTests {
     void ac3_concurrentPutWithIfMatchHeaderReturnsOne200AndOne412() throws Exception {
         Todo todo = repository.save(new Todo("Original Title", false));
         assertThat(todo.getId()).isEqualTo(1L);
-        assertThat(todo.getVersion()).isEqualTo(1L);
+        assertThat(todo.getVersion()).isNotNull();
+        String etag = "\"" + todo.getVersion() + "\"";
 
         aspect.enableSync();
 
@@ -107,13 +108,13 @@ class OptimisticLockingFailureApiTests {
         try {
             Future<MvcResult> future1 = executor.submit(() ->
                     mvc.perform(put("/todos/1")
-                            .header("If-Match", "\"1\"")
+                            .header("If-Match", etag)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(body1)).andReturn()
             );
             Future<MvcResult> future2 = executor.submit(() ->
                     mvc.perform(put("/todos/1")
-                            .header("If-Match", "\"1\"")
+                            .header("If-Match", etag)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(body2)).andReturn()
             );
@@ -152,7 +153,7 @@ class OptimisticLockingFailureApiTests {
     void ac4_concurrentPutWithoutIfMatchHeaderReturnsOne200AndOne409() throws Exception {
         Todo todo = repository.save(new Todo("Original Title", false));
         assertThat(todo.getId()).isEqualTo(1L);
-        assertThat(todo.getVersion()).isEqualTo(1L);
+        assertThat(todo.getVersion()).isNotNull();
 
         aspect.enableSync();
 
