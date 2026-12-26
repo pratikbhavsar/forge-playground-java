@@ -23,8 +23,8 @@ public class Todo {
     private boolean done;
 
     @Version
-    @Column(nullable = false, columnDefinition = "bigint default 1")
-    private Long version = 1L;
+    @Column(nullable = false)
+    private Long version;
 
     protected Todo() {
         // required by JPA

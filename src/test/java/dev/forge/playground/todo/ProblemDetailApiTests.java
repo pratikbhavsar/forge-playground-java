@@ -106,17 +106,17 @@ class ProblemDetailApiTests {
     @Test
     void ac5_patchPreconditionFailedReturnsProblemDetail412() throws Exception {
         Todo todo = repository.save(new Todo("Initial Title", false));
+        String staleEtag = "\"" + todo.getVersion() + "\"";
         todo.setTitle("Title Version 2");
         todo = repository.saveAndFlush(todo);
 
         assertThat(todo.getId()).isEqualTo(1L);
-        assertThat(todo.getVersion()).isEqualTo(2L);
 
         String body = objectMapper.writeValueAsString(Map.of("title", "Updated Title"));
 
         mvc.perform(patch("/todos/1")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .header("If-Match", "\"1\"")
+                        .header("If-Match", staleEtag)
                         .content(body))
                 .andExpect(status().isPreconditionFailed())
                 .andExpect(header().string("Content-Type", MediaType.APPLICATION_PROBLEM_JSON_VALUE))

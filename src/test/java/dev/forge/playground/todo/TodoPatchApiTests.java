@@ -1,5 +1,6 @@
 package dev.forge.playground.todo;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.anyOf;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -16,6 +17,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.ObjectMapper;
@@ -47,16 +49,25 @@ class TodoPatchApiTests {
     @Test
     void ac1_patchTodoDoneWithMatchingIfMatchHeader() throws Exception {
         Todo todo = repository.save(new Todo("A", false));
+        MvcResult getResult = mvc.perform(get("/todos/{id}", todo.getId()))
+                .andExpect(status().isOk())
+                .andExpect(header().exists("ETag"))
+                .andReturn();
+        String etag = getResult.getResponse().getHeader("ETag");
 
-        mvc.perform(patch("/todos/{id}", todo.getId())
-                        .header("If-Match", "\"1\"")
+        MvcResult patchResult = mvc.perform(patch("/todos/{id}", todo.getId())
+                        .header("If-Match", etag)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("done", true))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(todo.getId()))
                 .andExpect(jsonPath("$.title").value("A"))
                 .andExpect(jsonPath("$.done").value(true))
-                .andExpect(header().string("ETag", anyOf(is("\"2\""), is("2"))));
+                .andExpect(header().exists("ETag"))
+                .andReturn();
+
+        String updatedEtag = patchResult.getResponse().getHeader("ETag");
+        assertThat(updatedEtag).isNotEqualTo(etag);
 
         mvc.perform(get("/todos/{id}", todo.getId()))
                 .andExpect(status().isOk())
@@ -67,9 +78,14 @@ class TodoPatchApiTests {
     @Test
     void ac2_patchTitleUpdatesTitleAndPreservesDone() throws Exception {
         Todo todo = repository.save(new Todo("A", false));
+        MvcResult getResult = mvc.perform(get("/todos/{id}", todo.getId()))
+                .andExpect(status().isOk())
+                .andExpect(header().exists("ETag"))
+                .andReturn();
+        String etag = getResult.getResponse().getHeader("ETag");
 
         mvc.perform(patch("/todos/{id}", todo.getId())
-                        .header("If-Match", "\"1\"")
+                        .header("If-Match", etag)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("title", "B"))))
                 .andExpect(status().isOk())
@@ -109,11 +125,17 @@ class TodoPatchApiTests {
     @Test
     void ac5_patchWithMismatchedIfMatchReturns412AndDoesNotModify() throws Exception {
         Todo todo = repository.save(new Todo("A", false));
+        MvcResult getResult = mvc.perform(get("/todos/{id}", todo.getId()))
+                .andExpect(status().isOk())
+                .andExpect(header().exists("ETag"))
+                .andReturn();
+        String staleEtag = getResult.getResponse().getHeader("ETag");
+
         todo.setTitle("A updated");
         repository.save(todo);
 
         mvc.perform(patch("/todos/{id}", todo.getId())
-                        .header("If-Match", "\"1\"")
+                        .header("If-Match", staleEtag)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("done", true))))
                 .andExpect(status().isPreconditionFailed());
@@ -126,15 +148,24 @@ class TodoPatchApiTests {
     @Test
     void ac6_patchWithoutIfMatchHeaderSucceedsAndIncrementsETag() throws Exception {
         Todo todo = repository.save(new Todo("A", false));
+        MvcResult getResult = mvc.perform(get("/todos/{id}", todo.getId()))
+                .andExpect(status().isOk())
+                .andExpect(header().exists("ETag"))
+                .andReturn();
+        String etag = getResult.getResponse().getHeader("ETag");
 
-        mvc.perform(patch("/todos/{id}", todo.getId())
+        MvcResult patchResult = mvc.perform(patch("/todos/{id}", todo.getId())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("done", true))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(todo.getId()))
                 .andExpect(jsonPath("$.title").value("A"))
                 .andExpect(jsonPath("$.done").value(true))
-                .andExpect(header().string("ETag", anyOf(is("\"2\""), is("2"))));
+                .andExpect(header().exists("ETag"))
+                .andReturn();
+
+        String updatedEtag = patchResult.getResponse().getHeader("ETag");
+        assertThat(updatedEtag).isNotEqualTo(etag);
     }
 
     @Test
