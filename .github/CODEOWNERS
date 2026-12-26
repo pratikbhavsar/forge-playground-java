@@ -3,3 +3,4 @@
 /src/test/java/dev/forge/playground/ArchitectureTests.java   @pratikbhavsar
 /src/test/resources/archunit.properties                      @pratikbhavsar
 /src/test/resources/archunit_store/                          @pratikbhavsar
+/ontology.yaml                                               @pratikbhavsar

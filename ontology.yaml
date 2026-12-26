@@ -1,0 +1,94 @@
+# The to-do domain: what the entities are and which rules must ALWAYS hold.
+#
+# Owned by humans (see .github/CODEOWNERS). Forge's droids read it but cannot change it: intent belongs to people.
+# Every rule says where it came from and which tests enforce it; Forge's gate fails if a rule loses its tests.
+# Specs must cite the rule ids a change touches, and a change that contradicts a rule is a question for a human.
+version: 1
+
+entities:
+  Todo:
+    description: A task with a title and a done flag, versioned for optimistic concurrency control.
+    fields:
+      id:      {type: Long, generated: true}
+      title:   {type: String, required: true, max_length: 200}
+      done:    {type: boolean, default: false}
+      version: {type: Long, managed_by: "JPA @Version", exposed_as: "ETag response header; If-Match request header"}
+
+rules:
+  - id: TITLE-NOT-BLANK
+    text: A title is never blank, and "blank" means the same on POST, PUT and PATCH (Java's String.isBlank()).
+    origin: [issue 3, issue 2, lesson 5.6]
+    enforced_by:
+      - TitleValidationPropertiesTests#post_and_patch_accept_the_same_titles
+      - TodoApiTests#rejectsBlankTitle
+      - TodoPatchApiTests#ac3_patchBlankTitleReturns400AndDoesNotModifyTodo
+
+  - id: TITLE-MAX-200
+    text: A title has at most 200 characters.
+    origin: [issue 3]
+    enforced_by: [TodoApiTests#accepts200CharacterTitle, TodoApiTests#rejects201CharacterTitle]
+
+  - id: DONE-DEFAULTS-FALSE
+    text: A to-do created without a done value is not done.
+    origin: [issue 3]
+    enforced_by: [TodoApiTests#bodyWithoutDoneFieldDefaultsToFalse]
+
+  - id: VERSION-IN-HEADERS-ONLY
+    text: The version travels only in HTTP headers (ETag on responses, If-Match on requests), never in a body.
+    origin: [issue 2, issue 1]
+    enforced_by:
+      - TodoOptimisticLockingApiTests#ac3_getTodoReturns200WithETagHeader
+      - TodoOptimisticLockingApiTests#ac1_putWithMatchingIfMatchUpdatesAndReturnsETag2
+
+  - id: IF-MATCH-OPTIONAL
+    text: If-Match is optional on PUT and PATCH; an update without it is applied.
+    origin: [issue 2, issue 1]
+    enforced_by:
+      - TodoOptimisticLockingApiTests#ac4_putWithoutIfMatchHeaderSucceedsAndReturnsETag2
+      - TodoPatchApiTests#ac6_patchWithoutIfMatchHeaderSucceedsAndIncrementsETag
+
+  - id: STALE-IF-MATCH-412
+    text: An update with a stale If-Match returns 412 Precondition Failed and changes nothing.
+    origin: [issue 2, issue 1]
+    enforced_by:
+      - TodoOptimisticLockingApiTests#ac2_putWithMismatchedIfMatchReturns412AndLeavesDatabaseUnchanged
+      - TodoPatchApiTests#ac5_patchWithMismatchedIfMatchReturns412AndDoesNotModify
+
+  - id: CONCURRENT-UPDATE-CONFLICT
+    text: When two updates of the same to-do race, exactly one wins; the loser gets 412 if it sent If-Match, otherwise 409. Never a 500, never a lost update.
+    origin: [issue 21]
+    enforced_by:
+      - OptimisticLockingFailureApiTests#ac3_concurrentPutWithIfMatchHeaderReturnsOne200AndOne412
+      - OptimisticLockingFailureApiTests#ac4_concurrentPutWithoutIfMatchHeaderReturnsOne200AndOne409
+      - OptimisticLockingFailureApiTests#ac2_getTestOptimisticLockingWithIfMatchHeaderReturns412ProblemDetail
+
+  - id: ERRORS-ARE-PROBLEM-DETAIL
+    text: Every error response is an RFC 9457 ProblemDetail (application/problem+json), and a 500 reveals no internals.
+    origin: [issue 6]
+    enforced_by:
+      - ProblemDetailApiTests#ac1_getMissingTodoReturnsProblemDetail404
+      - ProblemDetailApiTests#ac2_postInvalidTodoReturnsProblemDetail400
+      - ProblemDetailApiTests#ac3_unhandledExceptionReturnsProblemDetail500WithoutStackTrace
+      - ProblemDetailApiTests#ac4_getInvalidIdFormatReturnsProblemDetail400
+      - ProblemDetailApiTests#ac5_patchPreconditionFailedReturnsProblemDetail412
+
+  - id: PAGE-SIZE-MAX-100
+    text: A page of GET /v2/todos contains at most 100 items.
+    origin: [issue 7]
+    enforced_by: [TodoV2ApiTests#ac3_capsPageSizeAt100]
+
+  - id: LISTS-SORTED-BY-ID
+    text: Lists of to-dos are sorted by id, ascending.
+    origin: [issue 7]
+    enforced_by: [TodoV2ApiTests#ac9_returnsItemsSortedByIdAscending, TodoApiTests#listsTodosInCreationOrder]
+    known_gap: Both tests pass by H2's insertion order even without sorting (lesson 5.2); a test where storage order differs from id order is missing.
+
+  - id: H2-CONSOLE-DEV-ONLY
+    text: The H2 console is unreachable unless the dev profile is active.
+    origin: [issue 9]
+    enforced_by: [H2ConsoleDefaultProfileTests#returns404UnderDefaultProfile, H2ConsoleDevProfileTests#returns200UnderDevProfile]
+
+  - id: CONTROLLERS-USE-SERVICES
+    text: Controllers reach data only through services, never through repositories.
+    origin: [issue 5]
+    enforced_by: [ArchitectureTests#controllers_do_not_use_repositories]
