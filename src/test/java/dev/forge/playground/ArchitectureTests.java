@@ -1,5 +1,6 @@
 package dev.forge.playground;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.freeze.FreezingArchRule.freeze;
 
@@ -11,7 +12,9 @@ import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import jakarta.persistence.Version;
 import org.springframework.data.repository.Repository;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
  * The architecture rules of this application, as tests. Changes to this file, to archunit.properties and to the
@@ -41,6 +44,16 @@ class ArchitectureTests {
                             (JavaFieldAccess access) -> access.getTarget().resolveMember()
                                     .map(field -> field.isAnnotatedWith(Version.class)).orElse(false)))
                     .because("JPA increments @Version itself"));
+
+    /**
+     * Errors become ProblemDetail in one place (issue #6). A controller-local handler shadows it for that controller
+     * only, so the same error looks different on different endpoints (found in issue #26).
+     */
+    @ArchTest
+    static final ArchRule exception_handlers_live_in_the_controller_advice =
+            methods().that().areAnnotatedWith(ExceptionHandler.class)
+                    .should().beDeclaredInClassesThat().areAnnotatedWith(RestControllerAdvice.class)
+                    .because("GlobalExceptionHandler maps every error to ProblemDetail; extend it instead");
 
     @ArchTest
     static final ArchRule jackson_3_only =
