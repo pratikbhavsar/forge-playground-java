@@ -26,19 +26,25 @@ public class TodoService {
         return repository.findAll(Sort.by("id"));
     }
 
-    
     @Transactional(readOnly = true)
-    public Page<Todo> findPaged(int page, int size, String q) {
+    public Page<Todo> findPaged(int page, int size, String q, String sort) {
         int effectiveSize = Math.min(size, MAX_PAGE_SIZE);
-        PageRequest pageRequest = PageRequest.of(page, effectiveSize, Sort.by("id"));
+        boolean sortByPriority = "priority".equals(sort);
+
         if (q == null || q.isBlank()) {
-            return repository.findAll(pageRequest);
+            if (sortByPriority) {
+                return repository.findAllOrderByPriority(PageRequest.of(page, effectiveSize));
+            }
+            return repository.findAll(PageRequest.of(page, effectiveSize, Sort.by("id")));
         }
         String escaped = q.replace("\\", "\\\\")
                 .replace("%", "\\%")
                 .replace("_", "\\_");
         String pattern = "%" + escaped + "%";
-        return repository.findByTitleContainingIgnoreCase(pattern, pageRequest);
+        if (sortByPriority) {
+            return repository.findByTitleContainingIgnoreCaseOrderByPriority(pattern, PageRequest.of(page, effectiveSize));
+        }
+        return repository.findByTitleContainingIgnoreCase(pattern, PageRequest.of(page, effectiveSize, Sort.by("id")));
     }
 
     @Transactional(readOnly = true)
