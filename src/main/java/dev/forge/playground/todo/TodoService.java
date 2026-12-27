@@ -48,7 +48,7 @@ public class TodoService {
     }
 
     public Todo create(TodoRequest request) {
-        return repository.save(new Todo(request.title(), request.done()));
+        return repository.save(new Todo(request.title(), request.done(), request.priority()));
     }
 
     public Todo update(Long id, String ifMatch, TodoRequest request) {
@@ -57,6 +57,7 @@ public class TodoService {
 
         todo.setTitle(request.title());
         todo.setDone(request.done());
+        todo.setPriority(request.priority());
         return repository.saveAndFlush(todo);
     }
 
@@ -69,6 +70,9 @@ public class TodoService {
         }
         if (request.done() != null) {
             todo.setDone(request.done());
+        }
+        if (request.priority() != null) {
+            todo.setPriority(request.priority());
         }
 
         return repository.saveAndFlush(todo);

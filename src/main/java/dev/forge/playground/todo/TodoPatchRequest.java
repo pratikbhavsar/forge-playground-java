@@ -7,5 +7,10 @@ public record TodoPatchRequest(
         @NullOrNotBlank
         @Size(max = 200)
         String title,
-        Boolean done) {
+        Boolean done,
+        Priority priority) {
+
+    public TodoPatchRequest(String title, Boolean done) {
+        this(title, done, null);
+    }
 }
