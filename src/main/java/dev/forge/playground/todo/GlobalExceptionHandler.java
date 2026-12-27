@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.lang.Nullable;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -48,6 +49,28 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ResponseEntity<Object> response = super.handleHandlerMethodValidationException(ex, headers, status, request);
         if (response != null && response.getBody() instanceof ProblemDetail body) {
             enrichProblemDetail(body, request);
+        }
+        return response;
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+        ResponseEntity<Object> response = super.handleHttpMessageNotReadable(ex, headers, status, request);
+        if (response != null && response.getBody() instanceof ProblemDetail body) {
+            enrichProblemDetail(body, request);
+            if (ex.getCause() instanceof tools.jackson.databind.DatabindException cause) {
+                String fieldName = cause.getPath().stream()
+                        .map(ref -> ref.getPropertyName())
+                        .filter(java.util.Objects::nonNull)
+                        .collect(java.util.stream.Collectors.joining("."));
+                if (!fieldName.isBlank()) {
+                    body.setProperty("errors", java.util.List.of(java.util.Map.of("field", fieldName, "message", "Invalid format or value")));
+                }
+            }
         }
         return response;
     }

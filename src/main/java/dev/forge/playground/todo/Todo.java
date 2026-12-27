@@ -2,6 +2,8 @@ package dev.forge.playground.todo;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -22,6 +24,11 @@ public class Todo {
     @Column(nullable = false)
     private boolean done;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @org.hibernate.annotations.ColumnDefault("'MEDIUM'")
+    private Priority priority = Priority.MEDIUM;
+
     @Version
     @Column(nullable = false)
     private Long version;
@@ -31,8 +38,13 @@ public class Todo {
     }
 
     public Todo(String title, boolean done) {
+        this(title, done, Priority.MEDIUM);
+    }
+
+    public Todo(String title, boolean done, Priority priority) {
         this.title = title;
         this.done = done;
+        this.priority = priority != null ? priority : Priority.MEDIUM;
     }
 
     public Long getId() {
@@ -53,6 +65,14 @@ public class Todo {
 
     public void setDone(boolean done) {
         this.done = done;
+    }
+
+    public Priority getPriority() {
+        return priority;
+    }
+
+    public void setPriority(Priority priority) {
+        this.priority = priority != null ? priority : Priority.MEDIUM;
     }
 
     public Long getVersion() {
