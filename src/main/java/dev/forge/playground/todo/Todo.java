@@ -26,6 +26,7 @@ public class Todo {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @org.hibernate.annotations.ColumnDefault("'MEDIUM'")
     private Priority priority = Priority.MEDIUM;
 
     @Version
