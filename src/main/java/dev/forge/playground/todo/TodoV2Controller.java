@@ -2,6 +2,7 @@ package dev.forge.playground.todo;
 
 
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.util.List;
@@ -26,10 +27,11 @@ public class TodoV2Controller {
     @GetMapping
     public PagedTodoResponse list(
             @RequestParam(name = "q", required = false) @Size(max = 200) String q,
+            @RequestParam(name = "sort", required = false) @Pattern(regexp = "^priority$") String sort,
             @RequestParam(name = "page", defaultValue = "0") @Min(0) int page,
             @RequestParam(name = "size", defaultValue = "20") @Min(1) int size) {
 
-        Page<Todo> todoPage = service.findPaged(page, size, q);
+        Page<Todo> todoPage = service.findPaged(page, size, q, sort);
         List<TodoResponse> items = todoPage.getContent().stream()
                 .map(TodoResponse::from)
                 .toList();
