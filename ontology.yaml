@@ -78,11 +78,10 @@ rules:
     enforced_by: [TodoV2ApiTests#ac3_capsPageSizeAt100]
 
   - id: LISTS-SORTED-BY-ID
-    text: Lists of to-dos are sorted by id, ascending.
-    origin: [issue 7]
-    enforced_by: [TodoV2ApiTests#ac9_returnsItemsSortedByIdAscending, TodoApiTests#listsTodosInCreationOrder]
-    known_gap: Both tests pass by H2's insertion order even without sorting (lesson 5.2); a test where storage order differs from id order is missing.
-
+    text: Lists of to-dos are sorted by id, ascending, unless sort=priority is given; then by priority (HIGH, MEDIUM, LOW), ties by id.
+    origin: [issue 7, issue 30]
+    enforced_by: [TodoV2ApiTests#ac9_returnsItemsSortedByIdAscending, TodoApiTests#listsTodosInCreationOrder, TodoV2PrioritySortApiTests#ac2_returnsItemsSortedByPriorityWhenRequested, TodoV2PrioritySortPagingApiTests#returnsIdSortedPagesWhenQueryProvidedWithoutSort]
+    
   - id: H2-CONSOLE-DEV-ONLY
     text: The H2 console is unreachable unless the dev profile is active.
     origin: [issue 9]
