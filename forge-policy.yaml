@@ -1,0 +1,17 @@
+# forge-policy.yaml: how Forge works on this repo. Owned by people (CODEOWNERS); droids can't change it.
+# Readable version: docs/TEAM.md (uv run python forge_policy.py docs forge-policy.yaml).
+version: 1
+
+gates:
+  pr_revise_limit: 3            # #29 needed 2, #30 needed 1: 3 leaves room; more rarely converges
+
+checks:
+  scope: human                  # #29's out-of-plan change was right: a person judges, the droid doesn't re-plan
+  mutation: warn                # Lesson 5.2: survivors are often equivalent mutants; read them, don't block
+
+mutation:
+  min_score_changed_lines: null # not yet: we've never measured what a "normal" score is here
+
+owners:
+  - pom.xml                     # a new dependency is a team decision (today a build-files block; now explicit)
+  - .github/CODEOWNERS          # who reviews what is a people decision
