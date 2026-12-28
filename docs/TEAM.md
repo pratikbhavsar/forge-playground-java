@@ -1,4 +1,3 @@
-valid: using the file
 # How our software factory works
 
 Generated from `forge-policy.yaml`. Change that file by pull request; this page is its readable version.
