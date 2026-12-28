@@ -78,9 +78,9 @@ rules:
     enforced_by: [TodoV2ApiTests#ac3_capsPageSizeAt100]
 
   - id: LISTS-SORTED-BY-ID
-    text: Lists of to-dos are sorted by id, ascending, unless sort=priority is given; then by priority (HIGH, MEDIUM, LOW), ties by id.
-    origin: [issue 7, issue 30]
-    enforced_by: [TodoV2ApiTests#ac9_returnsItemsSortedByIdAscending, TodoApiTests#listsTodosInCreationOrder, TodoV2PrioritySortApiTests#ac2_returnsItemsSortedByPriorityWhenRequested, TodoV2PrioritySortPagingApiTests#returnsIdSortedPagesWhenQueryProvidedWithoutSort]
+    text: "Lists of to-dos are sorted by id, ascending, unless a sort query parameter is given: sort=priority sorts by priority (HIGH, MEDIUM, LOW), ties by id; sort=title sorts case-insensitively by title ascending, ties by id."
+    origin: [issue 7, issue 30, issue 36]
+    enforced_by: [TodoV2ApiTests#ac9_returnsItemsSortedByIdAscending, TodoApiTests#listsTodosInCreationOrder, TodoV2PrioritySortApiTests#ac2_returnsItemsSortedByPriorityWhenRequested, TodoV2PrioritySortPagingApiTests#returnsIdSortedPagesWhenQueryProvidedWithoutSort, TodoV2TitleSortApiTests#ac1_returnsItemsSortedByTitleCaseInsensitive, TodoV2TitleSortApiTests#ac2_breaksTitleTiesByIdAscending, TodoV2TitleSortApiTests#ac3_returnsFilteredItemsSortedByTitle, TodoV2TitleSortApiTests#ac5_returnsTitleSortedPagedItemsWithDoneFilter]
     
   - id: H2-CONSOLE-DEV-ONLY
     text: The H2 console is unreachable unless the dev profile is active.
