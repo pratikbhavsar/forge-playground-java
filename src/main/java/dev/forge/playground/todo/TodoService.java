@@ -27,24 +27,22 @@ public class TodoService {
     }
 
     @Transactional(readOnly = true)
-    public Page<Todo> findPaged(int page, int size, String q, String sort) {
+    public Page<Todo> findPaged(int page, int size, String q, Boolean done, String sort) {
         int effectiveSize = Math.min(size, MAX_PAGE_SIZE);
         boolean sortByPriority = "priority".equals(sort);
 
-        if (q == null || q.isBlank()) {
-            if (sortByPriority) {
-                return repository.findAllOrderByPriority(PageRequest.of(page, effectiveSize));
-            }
-            return repository.findAll(PageRequest.of(page, effectiveSize, Sort.by("id")));
+        String pattern = null;
+        if (q != null && !q.isBlank()) {
+            String escaped = q.replace("\\", "\\\\")
+                    .replace("%", "\\%")
+                    .replace("_", "\\_");
+            pattern = "%" + escaped + "%";
         }
-        String escaped = q.replace("\\", "\\\\")
-                .replace("%", "\\%")
-                .replace("_", "\\_");
-        String pattern = "%" + escaped + "%";
+
         if (sortByPriority) {
-            return repository.findByTitleContainingIgnoreCaseOrderByPriority(pattern, PageRequest.of(page, effectiveSize));
+            return repository.findPagedOrderByPriority(pattern, done, PageRequest.of(page, effectiveSize));
         }
-        return repository.findByTitleContainingIgnoreCase(pattern, PageRequest.of(page, effectiveSize, Sort.by("id")));
+        return repository.findPaged(pattern, done, PageRequest.of(page, effectiveSize, Sort.by("id")));
     }
 
     @Transactional(readOnly = true)
