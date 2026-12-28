@@ -2,9 +2,12 @@ package dev.forge.playground;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMembers;
+import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
 import static com.tngtech.archunit.library.freeze.FreezingArchRule.freeze;
 
 import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaFieldAccess;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
@@ -54,6 +57,22 @@ class ArchitectureTests {
             methods().that().areAnnotatedWith(ExceptionHandler.class)
                     .should().beDeclaredInClassesThat().areAnnotatedWith(RestControllerAdvice.class)
                     .because("GlobalExceptionHandler maps every error to ProblemDetail; extend it instead");
+
+    /** Debug prints passed every test (found in review, issue #29). Also forbids printStackTrace(). */
+    @ArchTest
+    static final ArchRule no_standard_streams =
+            NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS.because("production code logs with SLF4J, or not at all");
+
+    /**
+     * columnDefinition is raw SQL for one database and breaks when the database changes (issues #8, #29). A default
+     * for rows inserted with plain SQL is fine: use Hibernate's @ColumnDefault.
+     */
+    @ArchTest
+    static final ArchRule no_database_specific_column_types =
+            noMembers().should().beAnnotatedWith(DescribedPredicate.describe("an explicit columnDefinition",
+                            (JavaAnnotation<?> annotation) ->
+                                    annotation.tryGetExplicitlyDeclaredProperty("columnDefinition").isPresent()))
+                    .because("the column type comes from the Java type; use @ColumnDefault for a default value");
 
     @ArchTest
     static final ArchRule jackson_3_only =
