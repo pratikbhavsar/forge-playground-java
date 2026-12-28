@@ -27,11 +27,12 @@ public class TodoV2Controller {
     @GetMapping
     public PagedTodoResponse list(
             @RequestParam(name = "q", required = false) @Size(max = 200) String q,
+            @RequestParam(name = "done", required = false) Boolean done,
             @RequestParam(name = "sort", required = false) @Pattern(regexp = "^priority$") String sort,
             @RequestParam(name = "page", defaultValue = "0") @Min(0) int page,
             @RequestParam(name = "size", defaultValue = "20") @Min(1) int size) {
 
-        Page<Todo> todoPage = service.findPaged(page, size, q, sort);
+        Page<Todo> todoPage = service.findPaged(page, size, q, done, sort);
         List<TodoResponse> items = todoPage.getContent().stream()
                 .map(TodoResponse::from)
                 .toList();
