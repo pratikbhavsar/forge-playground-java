@@ -13,6 +13,7 @@ entities:
       title:   {type: String, required: true, max_length: 200}
       done:    {type: boolean, default: false}
       version: {type: Long, managed_by: "JPA @Version", exposed_as: "ETag response header; If-Match request header"}
+      priority: {type: "enum LOW|MEDIUM|HIGH", default: MEDIUM, stored_as: "text (EnumType.STRING)"}
 
 rules:
   - id: TITLE-NOT-BLANK
@@ -91,3 +92,8 @@ rules:
     text: Controllers reach data only through services, never through repositories.
     origin: [issue 5]
     enforced_by: [ArchitectureTests#controllers_do_not_use_repositories]
+
+  - id: PRIORITY-DEFAULTS-MEDIUM
+    text: Every to-do has a priority (LOW, MEDIUM or HIGH). Created without one, it is MEDIUM; a PUT without one resets it to MEDIUM; a PATCH without one keeps it.
+    origin: [issue 29]
+    enforced_by: [TodoPriorityApiTests#ac2_createTodoDefaultsPriorityToMedium, TodoPriorityApiTests#ac6_putTodoResetsOmittedPriorityToMedium, TodoPriorityApiTests#ac8_patchTodoPreservesPriorityWhenOmitted]
