@@ -30,6 +30,7 @@ public class TodoService {
     public Page<Todo> findPaged(int page, int size, String q, Boolean done, String sort) {
         int effectiveSize = Math.min(size, MAX_PAGE_SIZE);
         boolean sortByPriority = "priority".equals(sort);
+        boolean sortByTitle = "title".equals(sort);
 
         String pattern = null;
         if (q != null && !q.isBlank()) {
@@ -41,6 +42,9 @@ public class TodoService {
 
         if (sortByPriority) {
             return repository.findPagedOrderByPriority(pattern, done, PageRequest.of(page, effectiveSize));
+        }
+        if (sortByTitle) {
+            return repository.findPagedOrderByTitle(pattern, done, PageRequest.of(page, effectiveSize));
         }
         return repository.findPaged(pattern, done, PageRequest.of(page, effectiveSize, Sort.by("id")));
     }
