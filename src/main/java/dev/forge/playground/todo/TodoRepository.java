@@ -19,4 +19,7 @@ public interface TodoRepository extends JpaRepository<Todo, Long> {
     @Query(value = "SELECT t FROM Todo t WHERE (:done IS NULL OR t.done = :done) AND (:q IS NULL OR LOWER(t.title) LIKE LOWER(:q) ESCAPE '\\') ORDER BY LOWER(t.title) ASC, t.id ASC",
            countQuery = "SELECT count(t) FROM Todo t WHERE (:done IS NULL OR t.done = :done) AND (:q IS NULL OR LOWER(t.title) LIKE LOWER(:q) ESCAPE '\\')")
     Page<Todo> findPagedOrderByTitle(@Param("q") String q, @Param("done") Boolean done, Pageable pageable);
+
+    @Query(value = "SELECT COUNT(t) FROM Todo t WHERE (:done IS NULL OR t.done = :done) AND (:q IS NULL OR LOWER(t.title) LIKE LOWER(:q) ESCAPE '\\')")
+    long countFiltered(@Param("q") String q, @Param("done") Boolean done);
 }
