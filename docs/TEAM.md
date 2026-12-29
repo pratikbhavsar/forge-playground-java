@@ -5,6 +5,7 @@ Generated from `forge-policy.yaml`. Change that file by pull request; this page 
 ## Gates
 
 - A pull request can be revised at most **3** time(s) at the PR gate; after that, a person approves and finishes it, or rejects it.
+- Gates can be answered by comment (`/approve`, `/revise <feedback>`, `/reject <reason>`) by people with **write** access or more.
 
 ## Checks that only a person can clear
 
