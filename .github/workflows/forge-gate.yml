@@ -1,0 +1,37 @@
+# Forge's deterministic gate on every pull request, also the ones people write (Lesson 7.x).
+# Copy to .github/workflows/forge-gate.yml in a product repo. The rules come from that repo's forge-policy.yaml.
+# If the forge repo is private, add a secret FORGE_REPO_TOKEN: a fine-grained token with read-only "Contents"
+# access to the forge repo only.
+name: Forge gate
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]   # labeled: the forge-approved label re-runs it
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0                       # the gate diffs against the PR's base commit
+      - uses: actions/checkout@v4
+        with:
+          repository: pratikbhavsar/forge
+          path: .forge
+          token: ${{ secrets.FORGE_REPO_TOKEN || github.token }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Tests (results feed the gate; a failure is reported by the gate, not here)
+        run: ./mvnw -B test || true
+      - uses: astral-sh/setup-uv@v6
+      - name: Forge gate
+        env:
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: >
+          uv run --project .forge python .forge/forge_ci.py --repo .
+          --base "${{ github.event.pull_request.base.sha }}"
+          --branch "${{ github.head_ref }}" --labels "$LABELS"

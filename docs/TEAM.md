@@ -16,6 +16,7 @@ Generated from `forge-policy.yaml`. Change that file by pull request; this page 
 - `judge`
 - `mutation-score`
 - `ontology`
+- `ontology-edit`
 - `owned-files`
 - `rule-changes`
 - `runtime-hack`
@@ -35,3 +36,20 @@ Generated from `forge-policy.yaml`. Change that file by pull request; this page 
 - Forge's built-in rules: the architecture tests, the ArchUnit store, `ontology.yaml`, the Maven wrapper, CI configuration
 - `pom.xml`
 - `.github/CODEOWNERS`
+
+## Pull requests written by people (checked in CI)
+
+| Check | In CI |
+|---|---|
+| `arch-rules` | human (an owner adds the `forge-approved` label) |
+| `build-files` | warn |
+| `evidence` | off |
+| `ontology` | block |
+| `ontology-edit` | off |
+| `owned-files` | off |
+| `policy` | block |
+| `runtime-hack` | warn |
+| `scope` | off |
+| `team-docs` | block |
+| `test-tampering` | warn |
+| `tests` | block |
