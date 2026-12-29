@@ -45,4 +45,10 @@ public class TodoV2Controller {
         );
     }
 
+    @GetMapping("/count")
+    public TodoCountResponse count(
+            @RequestParam(name = "q", required = false) @Size(max = 200) String q,
+            @RequestParam(name = "done", required = false) Boolean done) {
+        return new TodoCountResponse(service.count(q, done));
+    }
 }

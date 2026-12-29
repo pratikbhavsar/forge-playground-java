@@ -50,6 +50,18 @@ public class TodoService {
     }
 
     @Transactional(readOnly = true)
+    public long count(String q, Boolean done) {
+        String pattern = null;
+        if (q != null && !q.isBlank()) {
+            String escaped = q.replace("\\", "\\\\")
+                    .replace("%", "\\%")
+                    .replace("_", "\\_");
+            pattern = "%" + escaped + "%";
+        }
+        return repository.countFiltered(pattern, done);
+    }
+
+    @Transactional(readOnly = true)
     public Todo findById(Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Todo not found"));
