@@ -32,13 +32,7 @@ public class TodoService {
         boolean sortByPriority = "priority".equals(sort);
         boolean sortByTitle = "title".equals(sort);
 
-        String pattern = null;
-        if (q != null && !q.isBlank()) {
-            String escaped = q.replace("\\", "\\\\")
-                    .replace("%", "\\%")
-                    .replace("_", "\\_");
-            pattern = "%" + escaped + "%";
-        }
+        String pattern = toLikePattern(q);
 
         if (sortByPriority) {
             return repository.findPagedOrderByPriority(pattern, done, PageRequest.of(page, effectiveSize));
@@ -51,14 +45,18 @@ public class TodoService {
 
     @Transactional(readOnly = true)
     public long count(String q, Boolean done) {
-        String pattern = null;
+        String pattern = toLikePattern(q);
+        return repository.countFiltered(pattern, done);
+    }
+
+    private String toLikePattern(String q) {
         if (q != null && !q.isBlank()) {
             String escaped = q.replace("\\", "\\\\")
                     .replace("%", "\\%")
                     .replace("_", "\\_");
-            pattern = "%" + escaped + "%";
+            return "%" + escaped + "%";
         }
-        return repository.countFiltered(pattern, done);
+        return null;
     }
 
     @Transactional(readOnly = true)
